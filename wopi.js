@@ -4,6 +4,8 @@ const path = require('path');
 const crypto = require('crypto');
 
 const locks = new Map();
+const AGENT_UID = Number(process.env.AGENT_UID || 1000);
+const AGENT_GID = Number(process.env.AGENT_GID || 1000);
 
 function registerWopiRoutes(app, resolveSafePath, maxUploadString = '50mb', requiredToken = '') {
   const requireWopiToken = (req, res, next) => {
@@ -97,7 +99,9 @@ function registerWopiRoutes(app, resolveSafePath, maxUploadString = '50mb', requ
       const targetPath = await resolveSafePath(filePath);
       tmpPath = targetPath + '.tmp.' + crypto.randomBytes(6).toString('hex');
       await fs.writeFile(tmpPath, req.body);
+      await fs.chown(tmpPath, AGENT_UID, AGENT_GID);
       await fs.rename(tmpPath, targetPath);
+      await fs.chown(targetPath, AGENT_UID, AGENT_GID);
       const stat = await fs.stat(targetPath);
       res.json({ LastModifiedTime: stat.mtime.toISOString() });
     } catch (err) {

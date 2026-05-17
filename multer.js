@@ -1,6 +1,9 @@
 const multer = require('multer');
 const fs = require('fs/promises');
 
+const AGENT_UID = Number(process.env.AGENT_UID || 1000);
+const AGENT_GID = Number(process.env.AGENT_GID || 1000);
+
 function registerMulterRoutes(app, normalizeUserPath, resolveSafePath, maxUploadMb) {
   const maxUploadBytes = maxUploadMb * 1024 * 1024;
 
@@ -35,7 +38,9 @@ function registerMulterRoutes(app, normalizeUserPath, resolveSafePath, maxUpload
 
       const originalName = req.file.originalname;
       const targetPath = normalizeUserPath(req.query.dir || '/', originalName);
-      await fs.rename(req.file.path, await resolveSafePath(targetPath));
+      const resolvedTarget = await resolveSafePath(targetPath);
+      await fs.rename(req.file.path, resolvedTarget);
+      await fs.chown(resolvedTarget, AGENT_UID, AGENT_GID);
       res.json({
         message: 'File uploaded successfully',
         file: { filename: originalName, path: targetPath, size: req.file.size }
