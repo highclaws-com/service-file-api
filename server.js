@@ -119,13 +119,23 @@ app.get('/api/locate', async (req, res) => {
 app.get('/api/file/content', async (req, res) => {
   try {
     if (!req.query.path) return res.status(400).json({ error: 'Path is required' });
-    const upstream = await webdav.get(req.query.path);
+    const upstream = await webdav.get(
+      req.query.path,
+      req.headers.range ? { Range: req.headers.range } : {}
+    );
+    res.status(upstream.status);
     res.set({
       'Content-Disposition': `inline; filename="${encodeURIComponent(path.basename(req.query.path))}"`,
       'X-Content-Type-Options': 'nosniff',
       'Cache-Control': 'private, no-cache',
       'Content-Type': upstream.headers.get('content-type') || 'application/octet-stream',
     });
+    if (upstream.headers.get('accept-ranges')) {
+      res.set('Accept-Ranges', upstream.headers.get('accept-ranges'));
+    }
+    if (upstream.headers.get('content-range')) {
+      res.set('Content-Range', upstream.headers.get('content-range'));
+    }
     if (upstream.headers.get('content-length')) {
       res.set('Content-Length', upstream.headers.get('content-length'));
     }

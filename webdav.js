@@ -52,7 +52,7 @@ function createWebdavClient(baseUrl, token) {
 
   return {
     list,
-    get: (userPath) => request('GET', userPath),
+    get: (userPath, headers = {}) => request('GET', userPath, headers),
     put: (userPath, body, contentType = 'application/octet-stream', headers = {}) => request(
       'PUT',
       userPath,
