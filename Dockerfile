@@ -1,7 +1,8 @@
-FROM node:20-slim
+FROM node:20-trixie-slim
 
+# patched ffmpeg to fix CVE-2026-8461
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ffmpeg \
+    && apt-get install -y --no-install-recommends ffmpeg=7:7.1.5-0+deb13u1 \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
