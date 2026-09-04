@@ -7,7 +7,7 @@ RUN apt-get update \
 
 WORKDIR /app
 COPY package*.json ./
-RUN npm ci --omit=dev
+RUN npm ci --omit=dev --no-audit --no-fund
 COPY . .
 EXPOSE 8971
 CMD ["node", "server.js"]
