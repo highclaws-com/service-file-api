@@ -92,22 +92,26 @@ app.get('/api/files', async (req, res) => {
 
 app.get('/api/locate', async (req, res) => {
   try {
-    const userPath = decodeURIComponent(req.query.path || '');
-    if (!userPath) return res.status(400).json({ error: 'Path is required' });
+    const requestedPath = decodeURIComponent(req.query.path || '');
+    if (!requestedPath) return res.status(400).json({ error: 'Path is required' });
+    const opensDirectory = requestedPath === '/' || requestedPath.endsWith('/');
+    const userPath = normalizeUserPath(requestedPath);
     const parentDir = path.dirname(userPath) === '.' ? '/' : path.dirname(userPath);
-    const parentList = await readSortedDirectory(parentDir, req.query.sortBy || 'name', req.query.sortOrder || 'asc');
-    const found = parentList.find((entry) => entry.path === userPath || entry.name === path.basename(userPath));
-    const dir = found?.isDir ? userPath : parentDir;
-    const fileName = found?.isDir ? null : path.basename(userPath);
+    const dir = opensDirectory ? userPath : parentDir;
     const fileList = await readSortedDirectory(dir, req.query.sortBy || 'name', req.query.sortOrder || 'asc');
-    const index = fileName ? fileList.findIndex((entry) => entry.name === fileName) : -1;
+    const file = opensDirectory
+      ? null
+      : fileList.find(
+        (entry) => entry.path === userPath || entry.name === path.basename(userPath)
+      );
+    const index = file ? fileList.findIndex((entry) => entry.path === file.path) : -1;
     const page = index >= 0 ? Math.floor(index / PAGE_LIMIT) + 1 : 1;
     const totalItems = fileList.length;
     const totalPages = Math.ceil(totalItems / PAGE_LIMIT) || 1;
     const startIndex = (page - 1) * PAGE_LIMIT;
     res.json({
       dir,
-      file: fileName ? fileList.find((entry) => entry.name === fileName) : null,
+      file: file || null,
       items: fileList.slice(startIndex, startIndex + PAGE_LIMIT),
       pagination: { page, limit: PAGE_LIMIT, totalItems, totalPages },
     });
