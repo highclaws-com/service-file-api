@@ -69,6 +69,15 @@ function registerHlsRoutes(app, resolveSafePath, options = {}) {
     }
   };
 
+  const findSubtitle = async (filePath, targetPath) => {
+    const names = await fs.readdir(path.dirname(targetPath));
+    const baseName = path.parse(targetPath).name;
+    const type = ['srt', 'ass', 'vtt'].find((ext) => names.includes(`${baseName}.${ext}`));
+    if (!type) return null;
+    const subtitlePath = path.posix.join(path.posix.dirname(filePath), `${baseName}.${type}`);
+    return { url: `file/content?path=${encodeURIComponent(subtitlePath)}`, type };
+  };
+
   app.get('/api/file/playback/start', async (req, res) => {
     try {
       const filePath = req.query.path;
@@ -76,12 +85,14 @@ function registerHlsRoutes(app, resolveSafePath, options = {}) {
       const targetPath = await resolveSafePath(filePath);
       const stat = await fs.stat(targetPath);
       if (!stat.isFile()) return res.status(400).json({ error: 'Path is not a regular file' });
+      const subtitle = await findSubtitle(filePath, targetPath);
 
       if (await canStreamOriginalFile(targetPath)) {
         return res.json({
           status: 'ready',
           type: path.extname(targetPath).slice(1).toLowerCase(),
           url: `file/content?path=${encodeURIComponent(filePath)}`,
+          subtitle,
         });
       }
 
@@ -115,7 +126,7 @@ function registerHlsRoutes(app, resolveSafePath, options = {}) {
         hlsProcess = null;
       });
 
-      res.json({ status: 'processing', statusUrl: 'file/playback/status' });
+      res.json({ status: 'processing', statusUrl: 'file/playback/status', subtitle });
     } catch (err) {
       stopHlsProcess();
       hlsState = { status: 'error', error: 'Failed to prepare video stream', version: hlsState.version };
