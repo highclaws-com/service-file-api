@@ -7,7 +7,7 @@ const propfindParser = new XMLParser({
   parseTagValue: false,
   parseAttributeValue: false,
   trimValues: true,
-  processEntities: false,
+  processEntities: true,
 });
 
 function createWebdavClient(baseUrl, token) {
