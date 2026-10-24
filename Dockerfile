@@ -1,4 +1,4 @@
-FROM node:20-trixie-slim
+FROM node:24.22.1-trixie-slim
 
 # patched ffmpeg to fix CVE-2026-8461
 RUN apt-get update \
