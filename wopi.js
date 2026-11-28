@@ -1,13 +1,10 @@
 const express = require('express');
 const fs = require('fs/promises');
 const path = require('path');
-const crypto = require('crypto');
 
 const locks = new Map();
-const AGENT_UID = Number(process.env.AGENT_UID || 1000);
-const AGENT_GID = Number(process.env.AGENT_GID || 1000);
 
-function registerWopiRoutes(app, resolveSafePath, maxUploadString = '50mb', requiredToken = '') {
+function registerWopiRoutes(app, webdav, resolveSafePath, maxUploadString = '50mb', requiredToken = '') {
   const requireWopiToken = (req, res, next) => {
     if (!requiredToken) return next();
     const auth = req.headers.authorization || '';
@@ -93,19 +90,12 @@ function registerWopiRoutes(app, resolveSafePath, maxUploadString = '50mb', requ
   });
 
   app.post('/wopi/files/:id/contents', requireWopiToken, express.raw({ type: '*/*', limit: maxUploadString }), async (req, res) => {
-    let tmpPath;
     try {
       const filePath = Buffer.from(req.params.id, 'base64url').toString('utf8');
-      const targetPath = await resolveSafePath(filePath);
-      tmpPath = targetPath + '.tmp.' + crypto.randomBytes(6).toString('hex');
-      await fs.writeFile(tmpPath, req.body);
-      await fs.chown(tmpPath, AGENT_UID, AGENT_GID);
-      await fs.rename(tmpPath, targetPath);
-      await fs.chown(targetPath, AGENT_UID, AGENT_GID);
-      const stat = await fs.stat(targetPath);
+      await webdav.put(filePath, req.body);
+      const stat = await fs.stat(await resolveSafePath(filePath));
       res.json({ LastModifiedTime: stat.mtime.toISOString() });
     } catch (err) {
-      if (tmpPath) await fs.unlink(tmpPath).catch(() => {});
       res.status(500).json({ error: 'Failed to save file' });
     }
   });

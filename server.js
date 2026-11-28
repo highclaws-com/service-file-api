@@ -31,7 +31,7 @@ app.use((req, res, next) => {
   return jsonParser(req, res, next);
 });
 
-registerWopiRoutes(app, resolveSafePath, MAX_UPLOAD_STRING, process.env.WOPI_TOKEN || process.env.SANDBOX_WOPI_TOKEN);
+registerWopiRoutes(app, webdav, resolveSafePath, MAX_UPLOAD_STRING, process.env.WOPI_TOKEN || process.env.SANDBOX_WOPI_TOKEN);
 registerMulterRoutes(app, normalizeUserPath, resolveSafePath, MAX_UPLOAD_MB);
 registerHlsRoutes(app, resolveSafePath);
 
