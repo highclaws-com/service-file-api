@@ -18,19 +18,25 @@ function registerMulterRoutes(app, normalizeUserPath, resolveSafePath, maxUpload
       },
       filename: (req, file, cb) => {
         file.originalname = Buffer.from(file.originalname, 'latin1').toString('utf8');
-        cb(null, `${file.originalname}.incomplete`);
+        req.incompleteName = `${file.originalname}.incomplete`;
+        cb(null, req.incompleteName);
       },
     }),
     limits: { fileSize: maxUploadBytes }
   });
 
   app.post('/api/upload', (req, res, next) => {
-    upload.single('file')(req, res, (err) => {
-      if (err instanceof multer.MulterError) {
-        return res.status(400).json({ error: `Upload error: ${err.message}` });
+    upload.single('file')(req, res, async (err) => {
+      if (!err) return next();
+      if (req.incompleteName) {
+        const incompletePath = normalizeUserPath(req.query.dir || '/', req.incompleteName);
+        await fs.rm(await resolveSafePath(incompletePath), { force: true });
       }
-      if (err) return res.status(500).json({ error: err.message || 'Unknown upload error' });
-      next();
+      if (err instanceof multer.MulterError) {
+        res.status(400).json({ error: `Upload error: ${err.message}` });
+      } else {
+        res.status(500).json({ error: err.message || 'Unknown upload error' });
+      }
     });
   }, async (req, res) => {
     try {
