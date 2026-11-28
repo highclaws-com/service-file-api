@@ -34,6 +34,8 @@ function registerMulterRoutes(app, normalizeUserPath, resolveSafePath, maxUpload
       }
       if (err instanceof multer.MulterError) {
         res.status(400).json({ error: `Upload error: ${err.message}` });
+      } else if (err.code === 'ENOSPC') {
+        res.status(507).json({ code: 'STORAGE_FULL', error: 'Storage is full' });
       } else {
         res.status(500).json({ error: err.message || 'Unknown upload error' });
       }

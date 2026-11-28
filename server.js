@@ -172,7 +172,11 @@ app.put('/api/file/content', async (req, res) => {
     );
     res.json({ message: 'File saved successfully' });
   } catch (err) {
-    res.status(500).json({ error: 'Failed to save file' });
+    if (err.status === 507) {
+      res.status(507).json({ code: 'STORAGE_FULL', error: 'Storage is full' });
+    } else {
+      res.status(500).json({ error: 'Failed to save file' });
+    }
   }
 });
 
