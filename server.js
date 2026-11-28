@@ -214,6 +214,11 @@ app.post('/api/file/copy', async (req, res) => {
     await webdav.copy(req.body.from, req.body.to);
     res.json({ message: 'Copied' });
   } catch (err) {
+    const destExists = err.status === 412;
+    const sameFile = path.posix.resolve('/', req.body.from) === path.posix.resolve('/', req.body.to);
+    if (!destExists && !sameFile) {
+      await webdav.remove(req.body.to).catch(() => {});
+    }
     returnErrorCode(res, err, 'Failed to copy');
   }
 });
