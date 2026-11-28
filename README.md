@@ -1,4 +1,4 @@
-# Tonyi File API
+# HighClaws File API
 
 A REST API for file management backed by WebDAV storage.
 
