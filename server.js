@@ -214,11 +214,8 @@ app.post('/api/file/copy', async (req, res) => {
     await webdav.copy(req.body.from, req.body.to);
     res.json({ message: 'Copied' });
   } catch (err) {
-    const destExists = err.status === 412;
-    const sameFile = path.posix.resolve('/', req.body.from) === path.posix.resolve('/', req.body.to);
-    if (!destExists && !sameFile) {
-      await webdav.remove(req.body.to).catch(() => {});
-    }
+    // Do not rm the destination on error: it may have existed before this copy.
+    // e.g. cp missing.txt b.txt fails with 404, and rm would delete the existing b.txt.
     returnErrorCode(res, err, 'Failed to copy');
   }
 });
