@@ -129,7 +129,11 @@ app.get('/api/file/content', async (req, res) => {
     );
     res.status(upstream.status);
     res.set({
-      'Content-Disposition': `inline; filename="${encodeURIComponent(path.basename(req.query.path))}"`,
+      // Not inline: if Bob emails Alice report.html and she opens it from her
+      // sandbox, its script would run there with her login and could read all
+      // her files. <img>, <audio> and fetch() ignore this header, so previews
+      // still work.
+      'Content-Disposition': `attachment; filename="${encodeURIComponent(path.basename(req.query.path))}"`,
       'X-Content-Type-Options': 'nosniff',
       'Cache-Control': 'private, no-cache',
       'Content-Type': upstream.headers.get('content-type') || 'application/octet-stream',
